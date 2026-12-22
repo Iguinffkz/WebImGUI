@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#08111d" />
+    <title>OLM // IMGUi — Dear ImGui Studio</title>
+    <link rel="icon" href="/favicon.svg" />
+    <link rel="stylesheet" href="/styles.css" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  </head>
+  <body>
+    <div id="app-shell">
+      <header class="topbar">
+        <div class="brand-lockup"><span class="brand-mark">▣</span><span>OLM <b>//</b> IMGUi</span><small>WEBASM LAB</small></div>
+        <div class="build-summary"><span class="pulse-dot" id="status-dot"></span><span id="status-label">Pronto para editar</span><span class="divider"></span><span id="build-meta">sem build</span></div>
+        <div class="top-actions"><button class="ghost-button" id="settings-btn" title="Configuração">⚙</button><button class="run-button" id="run-btn"><span>▶</span> Executar</button></div>
+      </header>
+
+      <nav class="mobile-tabs" aria-label="Navegação móvel">
+        <button class="mobile-tab active" data-section="files"><span>⌘</span>Arquivos</button>
+        <button class="mobile-tab" data-section="code"><span>✦</span>Código</button>
+        <button class="mobile-tab" data-section="preview"><span>◉</span>Preview</button>
+        <button class="mobile-tab" data-section="errors"><span>≋</span>Erros<span class="error-count" id="error-count">0</span></button>
+      </nav>
+
+      <main class="workspace">
+        <aside class="panel file-panel" data-section-panel="files">
+          <div class="panel-heading"><div><span class="eyebrow">PROJECT / DEMO</span><h2>Arquivos</h2></div><button class="icon-button" id="new-file-btn" title="Novo arquivo">＋</button></div>
+          <div class="project-toolbar"><button id="new-folder-btn">＋ Pasta</button><button id="upload-btn">↑ Upload</button><input id="upload-input" type="file" multiple accept=".cpp,.h,.hpp,.c,.zip,.txt,.md" hidden /></div>
+          <div class="tree" id="file-tree"></div>
+          <div class="file-footer"><span class="footer-dot"></span><span id="file-count">2 arquivos</span><span class="footer-separator">·</span><span>UTF-8</span></div>
+        </aside>
+
+        <section class="panel code-panel" data-section-panel="code">
+          <div class="panel-heading code-heading"><div class="file-title"><span class="cpp-badge">C++</span><div><span class="eyebrow">EDITANDO AGORA</span><h2 id="active-file-name">menu.cpp</h2></div></div><div class="code-actions"><button class="subtle-button" id="format-btn">Formatar</button><button class="subtle-button" id="sample-btn">Exemplo</button></div></div>
+          <div class="editor-wrap"><div class="line-gutter" id="line-gutter"></div><div id="editor-host" class="editor-host"><textarea id="fallback-editor" spellcheck="false" aria-label="Editor de código C++"></textarea></div></div>
+          <div class="editor-footer"><span>⌘ <span id="cursor-pos">Ln 1, Col 1</span></span><span class="editor-hint">Ctrl / ⌘ + S para salvar <span class="kbd">C++20</span></span></div>
+        </section>
+
+        <section class="panel preview-panel" data-section-panel="preview">
+          <div class="panel-heading"><div><span class="eyebrow">RUNTIME / WASM</span><h2>Preview</h2></div><div class="preview-state"><span class="runtime-dot"></span><span id="preview-label">aguardando build</span></div></div>
+          <div class="preview-stage" id="preview-stage"><div class="preview-empty" id="preview-empty"><div class="empty-glyph">⌁</div><strong>O canvas aparece após o build</strong><span>O runtime oficial do Dear ImGui será carregado aqui.</span><code>canvas · WebGL · touch ready</code></div><iframe id="preview-frame" title="Preview Dear ImGui" sandbox="allow-scripts" hidden></iframe></div>
+          <div class="preview-footer"><span>INPUT: mouse · touch · keyboard</span><button class="subtle-button" id="reload-preview">Recarregar</button></div>
+        </section>
+
+        <section class="panel errors-panel" data-section-panel="errors">
+          <div class="panel-heading"><div><span class="eyebrow">BUILD OUTPUT</span><h2>Terminal</h2></div><button class="icon-button" id="clear-errors" title="Limpar terminal">⌫</button></div>
+          <div class="terminal" id="terminal"><div class="terminal-line system"><span>●</span> Dear ImGui Studio / Emscripten worker</div><div class="terminal-line muted">Clique em Executar para compilar seu menu.cpp.</div></div>
+          <div class="errors-footer"><label class="toggle-row"><input type="checkbox" id="auto-build" checked /><span class="toggle"></span> Auto-build</label><span id="auto-build-label">após 900 ms sem digitar</span></div>
+        </section>
+      </main>
+
+      <footer class="statusbar"><span><i class="status-led"></i> SANDBOXED BUILD</span><span>IMGUI OFFICIAL · EMSCRIPTEN · C++20</span><span id="footer-status">último preview válido preservado em caso de erro</span></footer>
+    </div>
+    <dialog id="new-file-dialog"><form method="dialog"><div class="dialog-kicker">NEW SOURCE</div><h3>Novo arquivo</h3><p>Adicione um .cpp ou .h ao projeto atual.</p><input id="new-file-name" placeholder="widgets.cpp" pattern="[A-Za-z0-9_./-]+" required /><div class="dialog-actions"><button value="cancel" class="subtle-button">Cancelar</button><button value="default" class="run-button">Criar arquivo</button></div></form></dialog>
+    <dialog id="sample-dialog"><form method="dialog"><div class="dialog-kicker">LOAD FIXTURE</div><h3>Projeto de teste</h3><p>Troque os arquivos atuais por um fixture verificável.</p><div class="sample-choices"><button value="basic" class="sample-choice"><b>OlarMundo</b><span>Begin + Text + End</span></button><button value="controls" class="sample-choice"><b>Controls + Tabs</b><span>Checkbox, SliderFloat e segundo .cpp</span></button></div><div class="dialog-actions"><button value="cancel" class="subtle-button">Cancelar</button></div></form></dialog>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

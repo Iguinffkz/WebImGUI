@@ -1,0 +1,14 @@
+{
+  "name": "dear-imgui-studio",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node server.mjs",
+    "check": "node --check server.mjs && node --check public/app.js && node --check build/compile.mjs",
+    "check:worker": "node --check src/index.js",
+    "build": "mkdir -p dist && cp -R public/* dist/ && cp server.mjs dist/",
+    "cf:dev": "wrangler dev",
+    "cf:deploy": "wrangler deploy"
+  }
+}

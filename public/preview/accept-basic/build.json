@@ -1,0 +1,13 @@
+{
+  "buildId": "1348d2654d45e16a",
+  "sourceSignature": "bc468351796264e4b63af908b2da245e745dedf251b22081a7199c8b205284c5",
+  "files": [
+    "index.html",
+    "index.js",
+    "index.wasm"
+  ],
+  "toolchain": {
+    "mode": "local",
+    "version": "emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 3.1.6 ()"
+  }
+}

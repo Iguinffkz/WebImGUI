@@ -1,0 +1,6 @@
+FROM emscripten/emsdk:3.1.74
+RUN useradd --create-home --uid 10001 builder
+WORKDIR /work
+USER builder
+ENV HOME=/home/builder
+ENTRYPOINT ["em++"]

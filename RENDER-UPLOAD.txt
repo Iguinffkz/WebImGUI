@@ -1,0 +1,9 @@
+Use o arquivo RENDER.md para publicar este projeto no Render.
+
+Arquivos obrigatórios na raiz do repositório:
+- Dockerfile
+- render.yaml
+- server.mjs
+- public/
+- build/
+- imgui-base/
