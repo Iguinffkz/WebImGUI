@@ -96,7 +96,13 @@ static void frame() {
 int main() {
     EmscriptenWebGLContextAttributes a;
     emscripten_webgl_init_context_attributes(&a);
-    emscripten_webgl_make_context_current(emscripten_webgl_create_context("#canvas", &a));
+    a.majorVersion = 1;
+    a.minorVersion = 0;
+    a.alpha = EM_TRUE;
+    a.depth = EM_TRUE;
+    a.stencil = EM_FALSE;
+    EMSCRIPTEN_WEBGL_CONTEXT_HANDLE context = emscripten_webgl_create_context("#canvas", &a);
+    if (context <= 0 || emscripten_webgl_make_context_current(context) != EMSCRIPTEN_RESULT_SUCCESS) return 1;
     ImGui::CreateContext();
     ImGui::GetIO().IniFilename = nullptr;
     ImGui_ImplOpenGL3_Init("#version 100");

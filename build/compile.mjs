@@ -121,9 +121,9 @@ export async function compileProject({ projectId, files }) {
   }
   state.compiler = compilerKey; state.lastSourceSignature = sha(combined); await writeJson(path.join(cache, 'manifest.json'), state);
 
-  const linkArgs = [...objects, '-o', path.join(artifact, 'index.html'), '--shell-file', path.join(work, 'shell.html'), '-s', 'ALLOW_MEMORY_GROWTH=1', '-s', 'ENVIRONMENT=web', '-s', 'NO_EXIT_RUNTIME=1'];
+  const linkArgs = [...objects, '-o', path.join(artifact, 'index.html'), '--shell-file', path.join(work, 'shell.html'), '-s', 'ALLOW_MEMORY_GROWTH=1', '-s', 'ENVIRONMENT=web', '-s', 'NO_EXIT_RUNTIME=1', '-s', 'MIN_WEBGL_VERSION=1', '-s', 'MAX_WEBGL_VERSION=1'];
   await fs.writeFile(path.join(work, 'shell.html'), '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body style="margin:0;background:#10151f"><canvas id="canvas" tabindex="0" autofocus style="display:block;width:100vw;height:100vh;touch-action:none"></canvas><script>var Module={canvas:document.getElementById("canvas")}</script>{{{ SCRIPT }}}');
-  const link = toolchain.mode === 'docker' ? await run(dockerCommand(work, [...objects.map((o) => `/cache/${path.basename(o)}`), '-o', '/artifact/index.html', '--shell-file', '/work/shell.html', '-s', 'ALLOW_MEMORY_GROWTH=1', '-s', 'ENVIRONMENT=web', '-s', 'NO_EXIT_RUNTIME=1'], cache, artifact), buildTimeoutMs) : await run(commandFor(work, linkArgs), buildTimeoutMs);
+  const link = toolchain.mode === 'docker' ? await run(dockerCommand(work, [...objects.map((o) => `/cache/${path.basename(o)}`), '-o', '/artifact/index.html', '--shell-file', '/work/shell.html', '-s', 'ALLOW_MEMORY_GROWTH=1', '-s', 'ENVIRONMENT=web', '-s', 'NO_EXIT_RUNTIME=1', '-s', 'MIN_WEBGL_VERSION=1', '-s', 'MAX_WEBGL_VERSION=1'], cache, artifact), buildTimeoutMs) : await run(commandFor(work, linkArgs), buildTimeoutMs);
   if (link.code !== 0) return { ok: false, code: link.timedOut ? 'TIMEOUT' : 'LINK_ERROR', message: link.timedOut ? 'O link excedeu o limite de 120 segundos.' : 'O link do WebAssembly falhou.', diagnostics: parseDiagnostics(`${link.stdout}\n${link.stderr}`), raw: `${link.stdout}\n${link.stderr}`, reused, compiled };
   const filesOut = await fs.readdir(artifact);
   const buildId = sha(`${id}:${state.lastSourceSignature}:${Date.now()}`).slice(0, 16);
