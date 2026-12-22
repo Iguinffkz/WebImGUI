@@ -111,7 +111,18 @@ int main() {
     a.depth = EM_TRUE;
     a.stencil = EM_FALSE;
     EMSCRIPTEN_WEBGL_CONTEXT_HANDLE context = emscripten_webgl_create_context("#canvas", &a);
-    if (context <= 0 || emscripten_webgl_make_context_current(context) != EMSCRIPTEN_RESULT_SUCCESS) return 1;
+    if (context <= 0) {
+        emscripten_webgl_init_context_attributes(&a);
+        context = emscripten_webgl_create_context("#canvas", &a);
+    }
+    if (context <= 0) {
+        emscripten_run_script("document.getElementById('boot-status').textContent='C++ WebGL context FALHOU ao criar';");
+        return 1;
+    }
+    if (emscripten_webgl_make_context_current(context) != EMSCRIPTEN_RESULT_SUCCESS) {
+        emscripten_run_script("document.getElementById('boot-status').textContent='C++ WebGL context FALHOU ao ativar';");
+        return 1;
+    }
     ImGui::CreateContext();
     ImGui::GetIO().IniFilename = nullptr;
     const bool rendererReady = ImGui_ImplOpenGL3_Init("#version 100");
