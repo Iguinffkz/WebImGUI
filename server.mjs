@@ -21,7 +21,7 @@ async function loadFiles(id) { return readJson(projectPath(id), defaultFiles); }
 async function saveFiles(id, files) {
   const normalized = {};
   for (const [name, content] of Object.entries(files || {})) { const safe = safePath(name); if (safe.length > 240) throw new Error('Nome de arquivo longo demais.'); if (String(content).length > 1_500_000) throw new Error(`Arquivo grande demais: ${safe}`); normalized[safe] = String(content); }
-  if (!normalized['menu.cpp']) throw new Error('menu.cpp é obrigatório.');
+  if (!Object.keys(normalized).some((name) => name.toLowerCase().endsWith('.cpp'))) throw new Error('O projeto precisa conter pelo menos um arquivo .cpp.');
   await writeJson(projectPath(id), normalized); return normalized;
 }
 async function serveStatic(req, res, pathname) {
@@ -40,7 +40,7 @@ const server = http.createServer(async (req, res) => {
     if (pathname === '/api/project' && req.method === 'GET') { const id = safeId(url.searchParams.get('id') || 'demo'); return send(res, 200, { projectId: id, files: await loadFiles(id) }); }
     if (pathname === '/api/files' && req.method === 'PUT') { const data = await parseJson(req); const files = await saveFiles(data.projectId || 'demo', data.files); return send(res, 200, { ok: true, files }); }
     if (pathname === '/api/files/rename' && req.method === 'POST') { const data = await parseJson(req); const files = await loadFiles(data.projectId || 'demo'); const from = safePath(data.from); const to = safePath(data.to); if (!files[from]) throw new Error('Arquivo de origem não encontrado.'); if (files[to]) throw new Error('Já existe um arquivo com esse nome.'); files[to] = files[from]; delete files[from]; return send(res, 200, { ok: true, files }); }
-    if (pathname === '/api/files' && req.method === 'DELETE') { const id = safeId(url.searchParams.get('id') || 'demo'); const name = safePath(url.searchParams.get('name')); const files = await loadFiles(id); if (name === 'menu.cpp') throw new Error('menu.cpp é o ponto de entrada e não pode ser apagado.'); delete files[name]; await saveFiles(id, files); return send(res, 200, { ok: true, files }); }
+    if (pathname === '/api/files' && req.method === 'DELETE') { const id = safeId(url.searchParams.get('id') || 'demo'); const name = safePath(url.searchParams.get('name')); const files = await loadFiles(id); const cppCount = Object.keys(files).filter((file) => file.toLowerCase().endsWith('.cpp')).length; if (name.toLowerCase().endsWith('.cpp') && cppCount <= 1) throw new Error('O projeto precisa manter pelo menos um arquivo .cpp.'); delete files[name]; await saveFiles(id, files); return send(res, 200, { ok: true, files }); }
     if (pathname === '/api/upload' && req.method === 'POST') {
       const data = await parseJson(req); const id = data.projectId || 'demo'; const name = safePath(data.name); const files = await loadFiles(id);
       if (name.toLowerCase().endsWith('.zip')) return send(res, 400, { ok: false, message: 'ZIP recebido. Extração deve ser feita pelo worker Emscripten no próximo build; envie arquivos .cpp/.h individualmente para edição imediata.' });

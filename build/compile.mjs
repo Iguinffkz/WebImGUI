@@ -97,7 +97,7 @@ export async function compileProject({ projectId, files }) {
     await fs.mkdir(path.dirname(dst), { recursive: true }); await fs.writeFile(dst, String(content ?? ''));
     if (path.extname(rel) === '.cpp') userCpp.push(rel);
   }
-  if (!userCpp.includes('menu.cpp')) return { ok: false, code: 'MISSING_ENTRY', message: 'O projeto precisa conter menu.cpp com void RenderOlarMundo().', diagnostics: [], reused: 0, compiled: 0 };
+  if (!userCpp.length) return { ok: false, code: 'MISSING_ENTRY', message: 'O projeto precisa conter pelo menos um arquivo .cpp com void RenderOlarMundo().', diagnostics: [], reused: 0, compiled: 0 };
 
   const allCpp = [...fixedBackend, ...userCpp.filter((f) => !fixedBackend.includes(f))];
   const state = await readJson(path.join(cache, 'manifest.json'), { objects: {} });

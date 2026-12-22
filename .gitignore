@@ -1,0 +1,7 @@
+node_modules/
+.compile-work/
+.imgui-cache/
+.projects/
+public/preview/
+*.o
+.DS_Store
