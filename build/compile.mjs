@@ -22,6 +22,24 @@ const safePath = (p) => {
 async function exists(file) { try { await fs.access(file); return true; } catch { return false; } }
 async function readJson(file, fallback) { try { return JSON.parse(await fs.readFile(file, 'utf8')); } catch { return fallback; } }
 async function writeJson(file, value) { await fs.mkdir(path.dirname(file), { recursive: true }); await fs.writeFile(file, JSON.stringify(value, null, 2)); }
+async function removeRecursive(target) {
+  if (!await exists(target)) return;
+  const entries = await fs.readdir(target);
+  for (const entry of entries) {
+    const full = path.join(target, entry);
+    const info = await fs.lstat(full);
+    if (info.isDirectory()) await removeRecursive(full);
+    else await fs.unlink(full);
+  }
+  await fs.rmdir(target);
+}
+async function copyRecursive(source, target) {
+  const info = await fs.lstat(source);
+  if (info.isDirectory()) {
+    await fs.mkdir(target, { recursive: true });
+    for (const entry of await fs.readdir(source)) await copyRecursive(path.join(source, entry), path.join(target, entry));
+  } else await fs.copyFile(source, target);
+}
 
 function commandFor(cwd, args) {
   const emxx = process.env.EMXX || 'em++';
@@ -82,12 +100,12 @@ export async function compileProject({ projectId, files }) {
   const work = path.join(root, '.compile-work', id);
   const cache = path.join(cacheRoot, id);
   const artifact = path.join(root, 'public', 'preview', id);
-  await fs.rm(work, { recursive: true, force: true });
+  await removeRecursive(work);
   await fs.mkdir(work, { recursive: true });
   await fs.mkdir(cache, { recursive: true });
   await fs.mkdir(artifact, { recursive: true });
 
-  await fs.cp(path.join(base, 'imgui'), path.join(work, 'imgui'), { recursive: true });
+  await copyRecursive(path.join(base, 'imgui'), path.join(work, 'imgui'));
   for (const rel of fixedBackend) {
     const src = path.join(base, rel); const dst = path.join(work, rel);
     await fs.mkdir(path.dirname(dst), { recursive: true }); await fs.copyFile(src, dst);
