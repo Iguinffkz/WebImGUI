@@ -8,7 +8,8 @@ const base = path.join(root, 'imgui-base');
 const cacheRoot = path.join(root, '.imgui-cache');
 const sourceExts = new Set(['.cpp', '.h']);
 const fixedBackend = ['web.cpp', 'imgui/imgui.cpp', 'imgui/imgui_draw.cpp', 'imgui/imgui_tables.cpp', 'imgui/imgui_widgets.cpp', 'imgui/imgui_impl_opengl3.cpp'];
-const compilerArgs = ['-std=c++20', '-O1', '-Iimgui', '-DIMGUI_IMPL_OPENGL_ES2', '-c'];
+const compilerArgs = ['-std=c++20', '-O1', '-Iimgui', '-DIMGUI_IMPL_OPENGL_ES2', '-Wno-nontrivial-memcall', '-c'];
+const buildTimeoutMs = 120000;
 
 const sha = (value) => crypto.createHash('sha256').update(value).digest('hex');
 const safeId = (id) => String(id || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64) || 'demo';
@@ -32,7 +33,7 @@ function commandFor(cwd, args) {
   };
 }
 
-async function run(command, timeoutMs = 20000) {
+async function run(command, timeoutMs = buildTimeoutMs) {
   return new Promise((resolve) => {
     const started = Date.now();
     const child = spawn(command.cmd, command.args, { cwd: command.cwd, env: command.env, stdio: ['ignore', 'pipe', 'pipe'] });
@@ -110,9 +111,9 @@ export async function compileProject({ projectId, files }) {
     const previous = state.objects[rel];
     if (previous?.key === key && await exists(obj)) { reused++; objects.push(obj); combined += `${rel} ${key}\n`; continue; }
     const args = [...compilerArgs, rel, '-o', `/cache/${objName}`];
-    const result = toolchain.mode === 'docker' ? await run(dockerCommand(work, args, cache), 20000) : await run(commandFor(work, [...compilerArgs, rel, '-o', obj]), 20000);
+    const result = toolchain.mode === 'docker' ? await run(dockerCommand(work, args, cache), buildTimeoutMs) : await run(commandFor(work, [...compilerArgs, rel, '-o', obj]), buildTimeoutMs);
     combined += `${rel} ${key}\n`;
-    if (result.code !== 0) return { ok: false, code: result.timedOut ? 'TIMEOUT' : 'COMPILE_ERROR', message: result.timedOut ? 'A compilação excedeu o limite de 20 segundos.' : 'A compilação falhou.', diagnostics: parseDiagnostics(`${result.stdout}\n${result.stderr}`), raw: `${result.stdout}\n${result.stderr}`, reused, compiled };
+    if (result.code !== 0) return { ok: false, code: result.timedOut ? 'TIMEOUT' : 'COMPILE_ERROR', message: result.timedOut ? 'A compilação excedeu o limite de 120 segundos.' : 'A compilação falhou.', diagnostics: parseDiagnostics(`${result.stdout}\n${result.stderr}`), raw: `${result.stdout}\n${result.stderr}`, reused, compiled };
     if (toolchain.mode === 'docker') await fs.copyFile(path.join(work, 'cache', objName), obj).catch(() => {});
     state.objects[rel] = { key, object: objName }; compiled++; objects.push(obj);
   }
@@ -120,8 +121,8 @@ export async function compileProject({ projectId, files }) {
 
   const linkArgs = [...objects, '-o', path.join(artifact, 'index.html'), '--shell-file', path.join(work, 'shell.html'), '-s', 'ALLOW_MEMORY_GROWTH=1', '-s', 'ENVIRONMENT=web', '-s', 'NO_EXIT_RUNTIME=1'];
   await fs.writeFile(path.join(work, 'shell.html'), '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body style="margin:0;background:#10151f"><canvas id="canvas" tabindex="0" autofocus style="display:block;width:100vw;height:100vh;touch-action:none"></canvas><script>var Module={canvas:document.getElementById("canvas")}</script>{{{ SCRIPT }}}');
-  const link = toolchain.mode === 'docker' ? await run(dockerCommand(work, [...objects.map((o) => `/cache/${path.basename(o)}`), '-o', '/work/artifact/index.html', '--shell-file', '/work/shell.html', '-s', 'ALLOW_MEMORY_GROWTH=1', '-s', 'ENVIRONMENT=web', '-s', 'NO_EXIT_RUNTIME=1'], cache), 20000) : await run(commandFor(work, linkArgs), 20000);
-  if (link.code !== 0) return { ok: false, code: link.timedOut ? 'TIMEOUT' : 'LINK_ERROR', message: link.timedOut ? 'O link excedeu o limite de 20 segundos.' : 'O link do WebAssembly falhou.', diagnostics: parseDiagnostics(`${link.stdout}\n${link.stderr}`), raw: `${link.stdout}\n${link.stderr}`, reused, compiled };
+  const link = toolchain.mode === 'docker' ? await run(dockerCommand(work, [...objects.map((o) => `/cache/${path.basename(o)}`), '-o', '/work/artifact/index.html', '--shell-file', '/work/shell.html', '-s', 'ALLOW_MEMORY_GROWTH=1', '-s', 'ENVIRONMENT=web', '-s', 'NO_EXIT_RUNTIME=1'], cache), buildTimeoutMs) : await run(commandFor(work, linkArgs), buildTimeoutMs);
+  if (link.code !== 0) return { ok: false, code: link.timedOut ? 'TIMEOUT' : 'LINK_ERROR', message: link.timedOut ? 'O link excedeu o limite de 120 segundos.' : 'O link do WebAssembly falhou.', diagnostics: parseDiagnostics(`${link.stdout}\n${link.stderr}`), raw: `${link.stdout}\n${link.stderr}`, reused, compiled };
   const filesOut = await fs.readdir(artifact);
   const buildId = sha(`${id}:${state.lastSourceSignature}:${Date.now()}`).slice(0, 16);
   await writeJson(path.join(artifact, 'build.json'), { buildId, sourceSignature: state.lastSourceSignature, files: filesOut, toolchain });
