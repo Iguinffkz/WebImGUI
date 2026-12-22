@@ -14,7 +14,7 @@ const buildTimeoutMs = 120000;
 const sha = (value) => crypto.createHash('sha256').update(value).digest('hex');
 const safeId = (id) => String(id || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64) || 'demo';
 const safePath = (p) => {
-  const normalized = path.posix.normalize(String(p || '').replaceAll('\\', '/')).replace(/^\/+/, '');
+  const normalized = path.posix.normalize(String(p || '').replace(/\\/g, '/')).replace(/^\/+/, '');
   if (!normalized || normalized === '.' || normalized.includes('..') || normalized.startsWith('.')) throw new Error(`Caminho inválido: ${p}`);
   return normalized;
 };
