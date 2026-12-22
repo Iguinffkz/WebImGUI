@@ -1,4 +1,4 @@
-FROM --platform=linux/amd64 emscripten/emsdk:3.1.74
+FROM --platform=linux/amd64 emscripten/emsdk:3.1.6
 WORKDIR /app
 COPY . .
 ENV NODE_ENV=production
