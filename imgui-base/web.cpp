@@ -1,5 +1,6 @@
 #include <cstdlib>
 #include <cstring>
+#include <cstdio>
 #include <emscripten.h>
 #include <emscripten/html5.h>
 #include <GLES2/gl2.h>
@@ -77,6 +78,7 @@ static EM_BOOL keyboard(int type, const EmscriptenKeyboardEvent* e, void*) {
 }
 
 static void frame() {
+    static bool reported = false;
     double w, h;
     emscripten_get_element_css_size("#canvas", &w, &h);
     emscripten_set_canvas_element_size("#canvas", (int)w, (int)h);
@@ -87,6 +89,13 @@ static void frame() {
     ImGui::NewFrame();
     RenderOlarMundo();
     ImGui::Render();
+    if (!reported) {
+        const ImDrawData* draw = ImGui::GetDrawData();
+        char status[180];
+        std::snprintf(status, sizeof(status), "document.getElementById('boot-status').textContent='C++ frame ativo | listas=%d vertices=%d';", draw ? draw->CmdListsCount : -1, draw ? draw->TotalVtxCount : -1);
+        emscripten_run_script(status);
+        reported = true;
+    }
     glViewport(0, 0, (int)w, (int)h);
     glClearColor(0.1f, 0.1f, 0.12f, 1);
     glClear(GL_COLOR_BUFFER_BIT);
@@ -105,7 +114,8 @@ int main() {
     if (context <= 0 || emscripten_webgl_make_context_current(context) != EMSCRIPTEN_RESULT_SUCCESS) return 1;
     ImGui::CreateContext();
     ImGui::GetIO().IniFilename = nullptr;
-    ImGui_ImplOpenGL3_Init("#version 100");
+    const bool rendererReady = ImGui_ImplOpenGL3_Init("#version 100");
+    emscripten_run_script(rendererReady ? "document.getElementById('boot-status').textContent='C++ renderer OpenGL inicializado';" : "document.getElementById('boot-status').textContent='C++ renderer OpenGL FALHOU';");
     emscripten_set_mousedown_callback("#canvas", 0, EM_FALSE, mouse);
     emscripten_set_mouseup_callback("#canvas", 0, EM_FALSE, mouse);
     emscripten_set_mousemove_callback("#canvas", 0, EM_FALSE, mouse);
